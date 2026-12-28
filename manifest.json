@@ -1,0 +1,13 @@
+{
+  "name": "Meu Financeiro - Jhennifer",
+  "short_name": "Financeiro",
+  "description": "Controle financeiro pessoal da Jhennifer",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "pt-BR",
+  "icons": [{"src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}
