@@ -59,8 +59,8 @@ if(!r.ok){let m='';try{const j=await r.json();m=j.message||j.msg||j.error||''}ca
 return r}
 const syGet=async()=>(await syFetch('/rest/v1/meu_financeiro?select=dados,atualizado&limit=1')).json();
 const syPut=async p=>{const at=new Date().toISOString();await syFetch('/rest/v1/meu_financeiro',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:SY.uid,dados:p,atualizado:at})});SY.rts=new Date(at).getTime()};
-const syMsg=e=>e&&e.name==='TypeError'?'Sem conexão':(e&&e.message)||'Falha';
-async function syncNow(silent){if(!syOn()||syBusy)return;
+const syMsg=e=>e&&e.name==='TypeError'?'Sem conexão':/permission denied|find the table|does not exist/i.test((e&&e.message)||'')?'O banco não está pronto: rode o supabase.sql':(e&&e.message)||'Falha';
+async function syncNow(silent){if(!syOn()||syBusy||pfAtual().primeiraSync)return;
 if(silent&&document.getElementById('sh').classList.contains('open')){setTimeout(()=>syncNow(true),8000);return}
 syBusy=true;syUI();
 try{if(syStamp())syPersist();syS();const L=syPayload(),ls=sySig(L);

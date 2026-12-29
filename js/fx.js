@@ -26,3 +26,4 @@ const toast0=toast;toast=function(m){toast0(m);if(String(m).startsWith('🎉'))c
 // entrada suave só quando troca de tela
 let telaAntes=tab;const render0=render;render=function(){render0();if(tab!==telaAntes){telaAntes=tab;const v=$('#v');v.classList.remove('entra');void v.offsetWidth;v.classList.add('entra')}};
 function trocarTecla(){const k=Object.keys(TECLAS);S.tecla=k[(k.indexOf(teclaAtual())+1)%k.length];S.sound=true;save();tecla();config()}
+

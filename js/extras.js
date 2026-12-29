@@ -19,37 +19,48 @@ S.items.forEach(i=>{if(i.fx===id&&!i.paid&&i.due.slice(0,7)>=hoje){i.name=name;i
 function pararFixo(id){const f=S.fixos.find(x=>x.id==id);
 sheet('Parar de repetir?',`<p style="margin:0 0 12px">“${esc(f.name)}” não aparecerá nos próximos meses. O mês atual e os anteriores continuam como estão.</p>`,()=>{const hoje=td().slice(0,7);S.items=S.items.filter(i=>!(i.fx===id&&!i.paid&&i.due.slice(0,7)>hoje));S.fixos=S.fixos.filter(x=>x.id!==id);return true},'Parar')}
 function fixosCard(kind){const l=S.fixos.filter(f=>f.kind===kind);
-return `<div class="card larga"><div class="ch"><small>Gastos fixos (todo mês)</small><button class="qk" onclick="itemForm('${kind}',null,true)">＋ Novo fixo</button></div>${l.length?l.map(f=>`<button class="fxr" onclick="fixoForm('${f.id}')"><span><b>${esc(f.name)}</b><small>${f.day?'todo dia '+f.day:'sem vencimento'}</small></span><span class="neg">− ${brl(f.value)}</span></button>`).join('')+`<div class="cl tt"><span>Total fixo por mês</span><b class="neg">− ${brl(sum(l))}</b></div>`:'<div class="em">Nenhum gasto fixo ainda. Aluguel, internet e assinaturas entram aqui e se repetem sozinhos.</div>'}</div>`}
+return `<details class="card larga fxd" ${fxAberto?'open':''} ontoggle="fxAberto=this.open"><summary><span>Gastos fixos <small>${l.length} · ${brl(sum(l))}/mês</small></span></summary><button class="qk" onclick="itemForm('${kind}',null,true)">＋ Novo fixo</button>${l.length?l.map(f=>`<button class="fxr" onclick="fixoForm('${f.id}')"><span><b>${esc(f.name)}</b><small>${f.day?'todo dia '+f.day:'sem vencimento'}</small></span><span class="neg">− ${brl(f.value)}</span></button>`).join('')+`<div class="cl tt"><span>Total fixo por mês</span><b class="neg">− ${brl(sum(l))}</b></div>`:'<div class="em">Nenhum gasto fixo ainda. Aluguel, internet e assinaturas entram aqui e se repetem sozinhos.</div>'}</details>`}
+let fxAberto=false;
 
-/* ---------- cartões de crédito ---------- */
-const CORES={Roxo:'#7c3aed',Laranja:'#ea580c',Preto:'#27272a',Azul:'#2563eb',Vermelho:'#dc2626',Verde:'#059669',Rosa:'#db2777'};
+/* ---------- cartões de crédito: só limite total e a fatura do mês ---------- */
+const CORES={Roxo:'#6d4a8c',Vermelho:'#c62f3b',Laranja:'#d9601a',Preto:'#35353c',Azul:'#2457b8',Verde:'#0f7a5a',Rosa:'#c8457a'};
+const BANDEIRAS=['Visa','Mastercard','Elo','Amex','Hipercard','Outra'];
 const chipIco='<svg viewBox="0 0 34 26" class="chipc" aria-hidden="true"><rect x="1" y="1" width="32" height="24" rx="5" fill="#f5d77a"/><path d="M1 9h10M1 17h10M23 9h10M23 17h10M11 1v24M23 1v24" stroke="#8a6d1d" stroke-width="1.3" fill="none"/></svg>';
-function cardInfo(c){const hoje=td().slice(0,7),all=S.items.filter(i=>i.card===c.id&&!i.skip&&!i.paid);
-// parcelas futuras ocupam o limite; assinaturas fixas de meses futuros ainda não
-const usado=sum(all.filter(i=>!(i.fx&&i.due.slice(0,7)>hoje))),mes=all.filter(i=>i.due.slice(0,7)===ym),ant=all.filter(i=>i.due.slice(0,7)<ym);
-return{usado,livre:c.limit-usado,mes,fatura:sum(mes),atras:sum(ant)}}
-function cardsHtml(){const L=S.cards,inf=L.map(cardInfo);
-const head=`<div class="card larga"><div class="ch"><small>Cartões de crédito</small><button class="qk" onclick="cardForm()">＋ Cartão</button></div>${L.length?`<div class="two ctot"><div><small>Disponível para gastar</small><b class="${inf.reduce((s,x)=>s+x.livre,0)<0?'neg':'pos'}">${brl(inf.reduce((s,x)=>s+x.livre,0))}</b></div><div><small>A pagar em ${mnome(ym+'-01')}</small><b class="${inf.some(x=>x.fatura)?'neg':'pos'}">${brl(inf.reduce((s,x)=>s+x.fatura,0))}</b></div></div>`:'<div class="em">Cadastre seu cartão com o limite para ver quanto ainda pode gastar e quanto tem para pagar.</div>'}</div>`;
-return head+(L.length?`<div class="cards larga">${L.map((c,k)=>{const x=inf[k],p=c.limit?x.usado/c.limit*100:0;
-return `<div class="card cc"><div class="plast" style="background:linear-gradient(135deg,${c.color},${c.color}bb)">${chipIco}<b>${esc(c.name)}</b><small>Limite ${brl(c.limit)}${c.day?' · vence dia '+c.day:''}</small></div><div class="two"><div><small>Disponível</small><b class="${x.livre<0?'neg':x.livre<c.limit*.2?'amb':'pos'}">${brl(x.livre)}</b></div><div><small>A pagar no mês</small><b class="${x.fatura?'neg':'pos'}">${brl(x.fatura)}</b></div></div>${bar(p,pHex(p))}<small>${p.toFixed(0)}% do limite usado, contando parcelas futuras${x.atras?` · <span class="neg">${brl(x.atras)} de meses anteriores</span>`:''}</small><div class="wa3"><button class="pr" onclick="compraForm('${c.id}')">＋ Compra</button><button class="gh" onclick="pagarFatura('${c.id}')">✓ Pagar fatura</button><button class="gh" onclick="cardForm('${c.id}')" aria-label="Editar cartão">✎</button></div></div>`}).join('')}</div>`:'')}
-const semCartao=()=>S.items.filter(i=>i.kind==='divida'&&!i.paid&&!S.cards.some(c=>c.id===i.card));
-function cardForm(id){const c=id?S.cards.find(x=>x.id==id):{name:'',limit:'',day:'',color:CORES.Roxo};
-sheet(id?'Editar cartão':'Novo cartão',`<label>Nome do cartão<input id="f1" value="${esc(c.name)}" placeholder="Ex.: Nubank"></label><label>Limite total (R$)<input id="f2" inputmode="decimal" value="${c.limit}" placeholder="0,00"></label><label>Dia do vencimento da fatura<input id="f3" type="number" min="1" max="31" value="${c.day||''}"></label><label>Cor<select id="f4">${Object.entries(CORES).map(([n,h])=>`<option value="${h}" ${h===c.color?'selected':''}>${n}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" id="f5" checked> Ligar ao cartão as dívidas não pagas que têm esse nome</label>${id?`<button class="gh" style="width:100%;margin-bottom:10px" onclick="delCard('${id}')">🗑 Excluir cartão</button>`:''}`,()=>{
-const name=$('#f1').value.trim(),limit=num($('#f2').value);if(!name||!(limit>0))return toast('Preencha nome e limite');
-const d={name,limit,day:Math.max(0,Math.min(31,parseInt($('#f3').value)||0)),color:$('#f4').value};let alvo=c;
-if(id)Object.assign(c,d);else{alvo={id:uid(),...d};S.cards.push(alvo)}
-if($('#f5').checked){const n=nrm(name);semCartao().filter(i=>nrm(i.name).includes(n)).forEach(i=>{i.card=alvo.id;delete i.auto});S.fixos.filter(f=>f.kind==='divida'&&!f.card&&nrm(f.name).includes(n)).forEach(f=>f.card=alvo.id)}
-return true})}
+let cardSel='',cardFlt='';
+const doMes=c=>S.items.filter(i=>i.card===c.id&&!i.skip&&i.due.slice(0,7)===ym);
+function faturaDe(c){const l=doMes(c),total=sum(l),aberto=sum(l.filter(i=>!i.paid));return{l,total,aberto,paga:total>0&&!aberto}}
+function tiraItem(i){const f=i.fx&&S.fixos.find(x=>x.id===i.fx);if(f)f.x=[...new Set([...(f.x||[]),fxMes(i)])];S.items=S.items.filter(x=>x!==i)}
+// o valor informado passa a ser a fatura inteira do mês (um lançamento só em Dívidas)
+function setFatura(c,v){const{l,total}=faturaDe(c);if(Math.abs(v-total)<.005)return;
+let fica=v>0?(l.find(i=>i.id.startsWith('fat_'))||l.find(i=>!i.fx)):null;l.filter(i=>i!==fica).forEach(tiraItem);if(!(v>0))return;
+if(!fica){let id='fat_'+c.id+'_'+ym;if(S.items.some(i=>i.id===id))id=uid();fica={id,kind:'divida',cat:'Cartão',card:c.id};S.items.push(fica)}
+Object.assign(fica,{name:'Fatura '+c.name,value:v,due:c.day?diaNoMes(ym,c.day):ym+'-01',nd:!c.day,paid:false});delete fica.auto}
+const plastico=c=>`<div class="plast" style="--cc:${c.color}"><div class="pl1"><b>${esc(c.name)}</b>${chipIco}</div><div class="pl2">•••• •••• •••• ${esc(c.last4||'••••')}</div><div class="pl1"><span>${esc(pfNome())}</span><em>${esc(c.brand&&c.brand!=='Outra'?c.brand:'')}</em></div></div>`;
+function verCartao(id){cardSel=id;snd(500);render()}
+function filtraCard(b){cardFlt=b;cardSel='';render()}
+function cardsHtml(){const marcas=[...new Set(S.cards.map(c=>c.brand||'Outra'))];if(!marcas.includes(cardFlt))cardFlt='';
+const L=S.cards.filter(c=>!cardFlt||(c.brand||'Outra')===cardFlt),c=L.find(x=>x.id===cardSel)||L[0];
+let corpo='';
+if(c){cardSel=c.id;const k=L.indexOf(c),atras=L.length>1?[...L.slice(k+1),...L.slice(0,k)].slice(0,2).reverse():[],f=faturaDe(c),todos=sum(S.cards.map(x=>({value:faturaDe(x).aberto})));
+const venc=c.day?' · vence dia '+c.day:'';
+corpo=`<div class="wl"><div class="pilha" data-n="${L.length}">${atras.map(a=>`<button class="atras" style="--cc:${a.color}" onclick="verCartao('${a.id}')" aria-label="Ver cartão ${esc(a.name)}">${esc(a.name)}</button>`).join('')}${plastico(c)}</div>
+<div class="winfo"><div class="wst"><div><small>Limite total</small><b>${brl(c.limit)}</b></div><div><small>A pagar este mês</small><b class="${f.aberto?'neg':'pos'}">${brl(f.aberto)}</b></div></div>
+<small>${f.paga?`✓ Fatura de ${mnome(ym+'-01')} paga (${brl(f.total)})`:f.total?`Fatura de ${mnome(ym+'-01')}${venc}`:`Nenhuma fatura informada em ${mnome(ym+'-01')}${venc}`}</small>
+<div class="wbt"><button class="pr" onclick="faturaForm('${c.id}')">${f.total?'Alterar fatura':'Informar fatura'}</button>${f.total?`<button class="gh" onclick="alternaPaga('${c.id}')">${f.paga?'↩ Reabrir':'✓ Paguei'}</button>`:''}<button class="gh" onclick="cardForm('${c.id}')" aria-label="Editar cartão">✎</button></div>
+${S.cards.length>1?`<small>Todos os cartões: <b>${brl(todos)}</b> a pagar · limite somado ${brl(sum(S.cards.map(x=>({value:x.limit}))))}</small>`:''}</div></div>`}
+return `<section class="wallet larga"><div class="wtop"><h3>Seus cartões</h3>${marcas.length>1?`<div class="mcs">${['',...marcas].map(b=>`<button class="${cardFlt===b?'on':''}" onclick="filtraCard('${b}')">${b||'Todos'}</button>`).join('')}</div>`:''}</div>${corpo}<button class="addc" onclick="cardForm()">＋ Adicionar cartão</button></section>`}
+function faturaForm(id){const c=S.cards.find(x=>x.id==id),f=faturaDe(c);
+sheet('Fatura do '+esc(c.name),`<label>Valor de ${mnome(ym+'-01')} (R$)<input id="f1" inputmode="decimal" value="${f.total?f.total.toFixed(2).replace('.',','):''}" placeholder="0,00"></label><small style="display:block;margin-bottom:10px">É o total da fatura. Deixe 0 para remover.${f.l.length>1?` Os ${f.l.length} lançamentos deste cartão no mês serão unidos em um só.`:''}</small>`,()=>{const v=num($('#f1').value);if(!(v>=0))return toast('Valor inválido');setFatura(c,v);return true})}
+function alternaPaga(id){const c=S.cards.find(x=>x.id==id),f=faturaDe(c),p=!f.paga;f.l.forEach(i=>{i.paid=p;delete i.auto});snd(p?880:440);save();if(p&&typeof confete==='function')confete()}
+function cardForm(id){const c=id?S.cards.find(x=>x.id==id):{name:'',limit:'',day:'',color:CORES.Roxo,brand:'Visa',last4:''},atual=id?faturaDe(c).total:0,txt=atual?atual.toFixed(2).replace('.',','):'';
+const op=(l,v)=>l.map(([t,x])=>`<option value="${x}" ${x===v?'selected':''}>${t}</option>`).join('');
+sheet(id?'Editar cartão':'Novo cartão',`<label>Nome do cartão<input id="f1" value="${esc(c.name)}" placeholder="Ex.: Nubank"></label><label>Limite total (R$)<input id="f2" inputmode="decimal" value="${c.limit}" placeholder="0,00"></label><label>A pagar este mês (R$)<input id="f6" inputmode="decimal" value="${txt}" placeholder="0,00"></label><label>Dia do vencimento (opcional)<input id="f3" type="number" min="1" max="31" value="${c.day||''}"></label><label>Bandeira<select id="f7">${op(BANDEIRAS.map(b=>[b,b]),c.brand||'Outra')}</select></label><label>4 últimos dígitos (opcional)<input id="f8" inputmode="numeric" maxlength="4" value="${esc(c.last4||'')}"></label><label>Cor<select id="f4">${op(Object.entries(CORES),c.color)}</select></label>${id?`<button class="gh" style="width:100%;margin-bottom:10px" onclick="delCard('${id}')">🗑 Excluir cartão</button>`:'<label class="chk"><input type="checkbox" id="f5" checked> Ligar as dívidas não pagas que têm esse nome</label>'}`,()=>{
+const name=$('#f1').value.trim(),limit=num($('#f2').value),fat=$('#f6').value.trim(),v=num(fat);if(!name||!(limit>0))return toast('Preencha nome e limite');if(!(v>=0))return toast('Valor inválido');
+const d={name,limit,day:Math.max(0,Math.min(31,parseInt($('#f3').value)||0)),color:$('#f4').value,brand:$('#f7').value,last4:$('#f8').value.replace(/\D/g,'').slice(0,4)};let alvo=c;
+if(id)Object.assign(c,d);else{alvo={id:uid(),...d};S.cards.push(alvo);
+if($('#f5').checked){const n=nrm(name);S.items.filter(i=>i.kind==='divida'&&!i.paid&&!S.cards.some(x=>x.id===i.card)&&nrm(i.name).includes(n)).forEach(i=>{i.card=alvo.id;delete i.auto});S.fixos.filter(f=>f.kind==='divida'&&!f.card&&nrm(f.name).includes(n)).forEach(f=>f.card=alvo.id)}}
+if(fat!==txt.trim())setFatura(alvo,v);cardSel=alvo.id;cardFlt='';return true})}
 function delCard(id){sheet('Excluir cartão?','<p style="margin:0 0 12px">O cartão sai da lista. Os lançamentos continuam em Dívidas.</p>',()=>{S.cards=S.cards.filter(c=>c.id!==id);S.items.forEach(i=>{if(i.card===id){i.card='';delete i.auto}});S.fixos.forEach(f=>{if(f.card===id)f.card=''});return true},'Excluir')}
-function compraForm(id){const c=S.cards.find(x=>x.id==id);
-sheet('Compra no '+esc(c.name),`<label>O que comprou?<input id="f1" placeholder="Ex.: Tênis"></label><label>Valor total (R$)<input id="f2" inputmode="decimal" placeholder="0,00"></label><label>Parcelas<input id="f3" type="number" min="1" max="48" value="1"></label><label>Primeira fatura<input id="f4" type="month" value="${ym}"></label>`,()=>{
-const name=$('#f1').value.trim(),v=num($('#f2').value),n=Math.max(1,Math.min(48,parseInt($('#f3').value)||1)),m0=$('#f4').value||ym;if(!name||!(v>0))return toast('Preencha nome e valor');
-if(v>cardInfo(c).livre)toast('Atenção: passa do limite disponível');
-const cent=Math.round(v*100),p=Math.floor(cent/n);
-for(let k=0;k<n;k++){const m=ymAdd(m0,k);S.items.push({id:uid(),kind:'divida',name:n>1?`${name} (${k+1}/${n})`:name,value:(k?p:cent-p*(n-1))/100,cat:'Cartão',due:c.day?diaNoMes(m,c.day):m+'-01',nd:!c.day,paid:false,card:c.id})}
-return true})}
-function pagarFatura(id){const c=S.cards.find(x=>x.id==id),x=cardInfo(c);if(!x.mes.length)return toast('Nada a pagar neste mês');
-sheet('Pagar fatura do '+esc(c.name),`<p style="margin:0 0 12px">Marcar ${x.mes.length} lançamento(s) de ${mnome(ym+'-01')} como pagos, somando <b>${brl(x.fatura)}</b>?</p>`,()=>{x.mes.forEach(i=>{i.paid=true;delete i.auto});return true},'Marcar como pago')}
 
 /* ---------- temas ---------- */
 const TEMAS={amoled:['AMOLED (preto puro)','#000000','#f4f4f5'],escuro:['Escuro (cinza)','#0c0c0c','#8f8f98'],rosa:['Rosa claro','#fff1f5','#db5c8e'],lilas:['Roxo / lilás','#140f24','#c4b5fd']};
@@ -75,15 +86,54 @@ if($('#f1').value.trim().toUpperCase()!=='ZERAR')return toast('Escreva ZERAR par
 expo();try{localStorage.setItem(KEY+'_bak',JSON.stringify(S))}catch(e){}
 Object.assign(S,{salary:0,rt:0,lim:{},items:[],goals:[],aportes:[],fixos:[],cards:[]});return true},'Zerar')}
 
-/* ---------- primeiro acesso: a pessoa cria o próprio perfil ---------- */
+/* ---------- entrada: login simples (Supabase) ou perfil local ---------- */
 const temNuvem=()=>!!(NUVEM.url&&NUVEM.key);
-function primeiroAcesso(){if(!pfAtual().novo)return;
-const d=document.createElement('div');d.id='ob';
-d.innerHTML=`<form class="card" onsubmit="criarPerfil(event)"><svg class="arte" viewBox="0 0 120 80" aria-hidden="true"><circle cx="22" cy="24" r="18" fill="#f28aab"/><circle cx="62" cy="20" r="14" fill="#ffc2d3"/><path d="M80 6h34a17 17 0 01-34 0z" fill="#a82f66"/><circle cx="30" cy="60" r="14" fill="#a82f66"/><path d="M48 76a22 22 0 0144 0z" fill="#e8779a"/><circle cx="98" cy="50" r="18" fill="#ffc2d3"/><path d="M4 46h40c20 0 14-14 34-14h38" fill="none" stroke="#d63f77" stroke-width="2"/></svg><h2>Crie seu perfil</h2><p>Seus dados ficam separados e salvos neste navegador.</p><label>Como quer ser chamado(a)?<input id="ob1" maxlength="24" required autocomplete="given-name"></label><label>Salário mensal (opcional)<input id="ob2" inputmode="decimal" placeholder="0,00"></label><div class="temas"><span>Tema</span>${Object.entries(TEMAS).map(([k,[n,bg,ac]])=>`<button type="button" class="${temaAtual()===k?'on':''}" style="background:linear-gradient(135deg,${bg} 50%,${ac} 50%)" aria-label="${n}" onclick="temaOb(this,'${k}')"></button>`).join('')}</div><button class="pr" type="submit">Começar</button></form>`;
-document.body.append(d);for(const e of document.querySelectorAll('main,nav'))e.inert=true;$('#ob1').focus()}
-function criarPerfil(e){e.preventDefault();const n=$('#ob1').value.trim();if(!n){$('#ob1').focus();return toast('Digite seu nome')}
-pfAtual().nome=n;delete pfAtual().novo;pfSave();const tem=S.theme;const v=num($('#ob2').value);
-$('#ob').remove();for(const el of document.querySelectorAll('main,nav'))el.inert=false;
-if(v>0)S.salary=v;if(v>0||tem)save();else render()}
-window.addEventListener('DOMContentLoaded',primeiroAcesso);
+let modoOb='criar';
+function precisaEntrar(){const p=pfAtual();if(p.bloqueado||p.novo)return true;return temNuvem()&&!syOn()&&!p.semConta}
+function primeiroAcesso(){if(!precisaEntrar())return;const p=pfAtual();modoOb=p.bloqueado||!p.novo?'entrar':'criar';
+const d=document.createElement('div');d.id='ob';document.body.append(d);for(const e of document.querySelectorAll('main,nav'))e.inert=true;telaEntrada()}
+function telaEntrada(){const p=pfAtual(),n=temNuvem(),lock=!!p.bloqueado&&n,criar=modoOb==='criar',temDados=!p.novo&&!lock;
+const arte=$('#ob').dataset.arte||'<svg class="arte" viewBox="0 0 120 80" aria-hidden="true"><circle cx="22" cy="24" r="18" fill="#f28aab"/><circle cx="62" cy="20" r="14" fill="#ffc2d3"/><path d="M80 6h34a17 17 0 01-34 0z" fill="#a82f66"/><circle cx="30" cy="60" r="14" fill="#a82f66"/><path d="M48 76a22 22 0 0144 0z" fill="#e8779a"/><circle cx="98" cy="50" r="18" fill="#ffc2d3"/></svg>';
+$('#ob').innerHTML=`<form class="card" onsubmit="enviarEntrada(event)">${arte}<h2>${lock?'Olá de novo, '+esc(p.nome):n?(criar?'Criar conta':'Entrar'):'Crie seu perfil'}</h2><p>${lock?'Entre para abrir seus dados.':temDados?'Os dados de “'+esc(p.nome)+'” neste aparelho serão ligados à sua conta.':n?'Seu controle financeiro, só seu.':'Seus dados ficam salvos neste navegador.'}</p>
+${n&&!lock?`<div class="fl"><button type="button" class="${criar?'on':''}" onclick="modoOb='criar';telaEntrada()">Criar conta</button><button type="button" class="${criar?'':'on'}" onclick="modoOb='entrar';telaEntrada()">Já tenho conta</button></div>`:''}
+${!n||(criar&&!lock)?`<label>Como quer ser chamado(a)?<input id="ob1" maxlength="24" autocomplete="given-name" value="${p.novo?'':esc(p.nome)}"></label>`:''}
+${n?`<label>E-mail<input id="ob3" type="email" autocomplete="email" value="${esc(p.email||'')}"></label><label>Senha (mínimo 6 caracteres)<input id="ob4" type="password" autocomplete="${criar?'new-password':'current-password'}"></label>`:''}
+${!n?`<label>Salário mensal (opcional)<input id="ob2" inputmode="decimal" placeholder="0,00"></label><div class="temas"><span>Tema</span>${Object.entries(TEMAS).map(([k,[nm,bg,ac]])=>`<button type="button" class="${temaAtual()===k?'on':''}" style="background:linear-gradient(135deg,${bg} 50%,${ac} 50%)" aria-label="${nm}" onclick="temaOb(this,'${k}')"></button>`).join('')}</div>`:''}
+<div id="obe" class="neg" role="alert"></div><button class="pr" type="submit">${n?(criar&&!lock?'Criar conta':'Entrar'):'Começar'}</button>
+${n?(lock||temDados?`<button type="button" class="lnk" onclick="outroPerfil()">${lock?'Usar outro perfil':'Não são meus dados: começar do zero'}</button>`:'')+(lock?'':'<button type="button" class="lnk" onclick="semConta()">Continuar sem conta</button>'):''}</form>`}
+function fecharEntrada(){$('#ob').remove();for(const el of document.querySelectorAll('main,nav'))el.inert=false}
+function semConta(){const p=pfAtual(),n=($('#ob1')&&$('#ob1').value.trim());if(n)p.nome=n;else if(p.novo&&modoOb==='criar')return $('#obe').textContent='Digite como quer ser chamado(a).';delete p.novo;p.semConta=true;pfSave();fecharEntrada();render()}
+function outroPerfil(){const id='p'+uid();PF.lista.push({id,nome:'Meu perfil',novo:true});PF.ativo=id;pfSave();location.reload()}
+async function enviarEntrada(e){e.preventDefault();const p=pfAtual(),err=m=>{$('#obe').textContent=m},val=i=>(($('#'+i)||{}).value||'').trim();
+if(!temNuvem()){const n=val('ob1');if(!n)return err('Digite como quer ser chamado(a).');p.nome=n;delete p.novo;delete p.bloqueado;pfSave();const tem=S.theme,v=num(val('ob2'));fecharEntrada();if(v>0)S.salary=v;if(v>0||tem)save();else render();return}
+const criar=modoOb==='criar'&&!p.bloqueado,nome=val('ob1'),email=val('ob3').toLowerCase(),senha=($('#ob4')||{}).value||'';
+if(criar&&!nome)return err('Digite como quer ser chamado(a).');if(!/^\S+@\S+$/.test(email)||senha.length<6)return err('Informe o e-mail e uma senha de 6 caracteres ou mais.');
+const bt=$('#ob .pr');bt.disabled=true;err('');
+try{const url=NUVEM.url.replace(/\/+$/,''),r=await fetch(url+(criar?'/auth/v1/signup':'/auth/v1/token?grant_type=password'),{method:'POST',headers:{apikey:NUVEM.key,'Content-Type':'application/json'},body:JSON.stringify(criar?{email,password:senha,data:{nome}}:{email,password:senha})}),j=await r.json().catch(()=>({}));
+if(!r.ok||!j.access_token){bt.disabled=false;return err(r.ok&&(j.id||j.user)?'Conta criada. Confirme o e-mail recebido e depois entre.':syErr(j.msg||j.error_description||j.message||j.error,criar?'up':'in',r.status,j))}
+let alvo=PF.lista.find(x=>x.email===email)||(!p.email&&!p.bloqueado?p:null);
+if(!alvo){alvo={id:'p'+uid(),nome:'',novo:true};PF.lista.push(alvo)}
+if(alvo.novo||!alvo.nome)alvo.nome=nome||(j.user&&j.user.user_metadata&&j.user.user_metadata.nome)||email.split('@')[0];
+let antes={};try{antes=JSON.parse(localStorage.getItem('mf_sync_v1'+pfSuf(alvo.id)))||{}}catch(x){}
+const volta=alvo.email===email&&!!antes.sig;Object.assign(alvo,{email,primeiraSync:!volta});delete alvo.novo;delete alvo.bloqueado;delete alvo.semConta;PF.ativo=alvo.id;pfSave();
+localStorage.setItem('mf_sync_v1'+pfSuf(alvo.id),JSON.stringify({url,key:NUVEM.key,email,uid:(j.user||{}).id,at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,sig:volta?antes.sig:{},csig:volta?antes.csig:''}));location.reload()}
+catch(x){bt.disabled=false;err('Sem conexão ou endereço do projeto incorreto.')}}
+async function primeiraSync(){const p=pfAtual();if(!p.primeiraSync||!syOn())return;
+try{const como=await syFirst();delete p.primeiraSync;pfSave();if(como!=='escolha'){render();toast('Conectado e sincronizado')}}catch(e){SY.err=syMsg(e);syS();toast(SY.err)}}
+async function sair(){toast('Saindo…');await syncNow(true);const p=pfAtual();p.email=SY.email||p.email;p.bloqueado=true;delete p.primeiraSync;pfSave();SY={sig:SY.sig,csig:SY.csig};syS();location.reload()}
+window.addEventListener('DOMContentLoaded',()=>{primeiroAcesso();primeiraSync()});
+window.addEventListener('online',()=>primeiraSync());
+
+/* ---------- configurações ---------- */
+function config(){const p=pfAtual(),on=syOn();
+const op=(f,ic,t,d,cls='')=>`<button class="cfi ${cls}" onclick="${f}"><i>${ic}</i><span><b>${t}</b><small>${d}</small></span><em>›</em></button>`;
+const sec=(t,h)=>`<section><h5>${t}</h5><div class="cfg">${h}</div></section>`;
+$('#sh').innerHTML=`<div class="bd" onclick="cl()"></div><div class="pn pcfg"><div class="cfh"><span class="av2">${esc(p.nome[0].toUpperCase())}</span><div><b>${esc(p.nome)}</b><small>${on?esc(SY.email):'Sem conta: dados só neste aparelho'}</small></div><button class="ic" onclick="cl()" aria-label="Fechar">✕</button></div>
+<div class="cfgrid">${sec('Meu dinheiro',op('cl();editSalary()','💰','Salário mensal',brl(S.salary))+op('cl();editRT()','🛟','Meta da reserva',brl(S.rt||0)))}
+${sec('Aparência e som',`<div class="cfb"><div class="temas">${Object.entries(TEMAS).map(([k,[nm,bg,ac]])=>`<button class="${temaAtual()===k?'on':''}" style="background:linear-gradient(135deg,${bg} 50%,${ac} 50%)" aria-label="${nm}" onclick="S.theme='${k}';save();config()"></button>`).join('')}</div><small>${TEMAS[temaAtual()][0]}</small></div><button class="cfi" role="switch" aria-checked="${!!S.sound}" onclick="tsd();config()"><i>🔊</i><span><b>Sons</b></span><u class="sw2 ${S.sound?'on':''}"></u></button>`+op('trocarTecla()','⌨️','Som do toque',TECLAS[teclaAtual()]))}
+${sec('Conta',op('perfisForm()','👤','Perfis','Trocar, criar ou renomear')+op('syncForm()','☁️','Sincronização',syDesc())+(on?op('sair()','🚪','Sair da conta','Pede e-mail e senha para voltar'):temNuvem()?op("delete pfAtual().semConta;pfSave();location.reload()",'🔐','Entrar ou criar conta','Guarde seus dados na nuvem'):''))}
+${sec('Meus arquivos',op('cl();pdfForm()','📄','Relatório em PDF','Resumo do mês')+op("cl();csvGastos('gasto')",'📊','Planilha de gastos','Arquivo CSV')+op('cl();expo()','⬇️','Fazer backup','Baixa um arquivo .json')+op("document.getElementById('imf2').click()",'⬆️','Restaurar backup','Escolher arquivo'))}
+${sec('Cuidado',op('zerarForm()','🗑','Zerar dados','Apaga tudo deste perfil','perigo'))}</div><input type="file" id="imf2" accept=".json" hidden onchange="cl();impo(this)"></div>`;$('#sh').classList.add('open');cb=null}
 function temaOb(el,k){S.theme=k;render();el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))}
+let sx=null;document.addEventListener('pointerdown',e=>{sx=e.target.closest&&e.target.closest('.pilha .plast')?e.clientX:null});
+document.addEventListener('pointerup',e=>{if(sx===null)return;const d=e.clientX-sx;sx=null;if(Math.abs(d)<50)return;const L=S.cards.filter(c=>!cardFlt||(c.brand||'Outra')===cardFlt);if(L.length<2)return;const k=L.findIndex(c=>c.id===cardSel);verCartao(L[(k+(d<0?1:L.length-1))%L.length].id)});

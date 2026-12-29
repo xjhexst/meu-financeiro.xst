@@ -96,3 +96,11 @@ Configurações → **Sincronização na nuvem**. Passo a passo completo no arqu
 
 ## Build 19
 - Tema rosa redesenhado; som de tecla no toque (Configurações → Som do toque); animações leves e confete ao pagar.
+
+## Build 21
+- Cartões em formato de carteira, com limite total e valor a pagar no mês. Não há mais registro de compras: informe o total da fatura.
+
+## Build 22
+- Cartões em formato de carteira: só limite total e valor a pagar no mês (sem registrar compra por compra).
+- Login com e-mail e senha (quando `js/config.js` está preenchido), "Continuar sem conta" e "Sair da conta".
+- Configurações reorganizadas em grupos.
