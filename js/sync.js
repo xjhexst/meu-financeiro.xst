@@ -2,46 +2,52 @@
    Os dados continuam salvos no aparelho (funciona offline). A nuvem só espelha:
    cada aparelho envia suas mudanças e junta as dos outros (a edição mais recente de cada item vence;
    exclusões são lembradas para não "ressuscitarem"). Tema e sons ficam só em cada aparelho. */
-const SYK='mf_sync_v1';
+const SYK='mf_sync_v1'+pfSuf(PF.ativo);
 let SY={};try{SY=JSON.parse(localStorage.getItem(SYK))||{}}catch(e){}
 const syS=()=>{try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}};
 const syOn=()=>!!(SY.url&&SY.key&&SY.rt);
 const syPersist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let syBusy=false,syT=null,syR=null;
+const SYC=['items','goals','aportes','fixos','cards'];
 const SQL=`create table if not exists public.meu_financeiro (
   user_id uuid primary key references auth.users(id) on delete cascade,
   dados jsonb not null default '{}'::jsonb,
   atualizado timestamptz not null default now()
 );
 alter table public.meu_financeiro enable row level security;
-create policy "dono_le" on public.meu_financeiro for select using (auth.uid() = user_id);
-create policy "dono_insere" on public.meu_financeiro for insert with check (auth.uid() = user_id);
-create policy "dono_atualiza" on public.meu_financeiro for update using (auth.uid() = user_id) with check (auth.uid() = user_id);`;
+revoke all on public.meu_financeiro from anon;
+grant select, insert, update on public.meu_financeiro to authenticated;
+drop policy if exists "dono_le" on public.meu_financeiro;
+drop policy if exists "dono_insere" on public.meu_financeiro;
+drop policy if exists "dono_atualiza" on public.meu_financeiro;
+create policy "dono_le" on public.meu_financeiro for select to authenticated using ((select auth.uid()) = user_id);
+create policy "dono_insere" on public.meu_financeiro for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "dono_atualiza" on public.meu_financeiro for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);`;
 const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 function syDesc(){return !syOn()?'Não conectado: use os mesmos dados nos 3 aparelhos':syBusy?'Sincronizando…':SY.err?'Conectado, mas falhou: '+SY.err:'Conectado'+(SY.last?' · sincronizado às '+hhmm(SY.last):'')}
 function syLabel(){return !syOn()?'Dados salvos neste aparelho':syBusy?'Sincronizando…':SY.err?'Sem sincronizar agora':'Sincronizado às '+hhmm(SY.last||Date.now())}
 function syUI(){const el=document.getElementById('sysb');if(el)el.textContent=syDesc();if(typeof sbx==='function')sbx()}
 /* ----- o que vai para a nuvem ----- */
-const syPayload=(s=S)=>({salary:s.salary||0,rt:s.rt||0,lim:s.lim||{},cu:s.cu||0,items:s.items||[],goals:s.goals||[],aportes:s.aportes||[],del:s.del||{}});
-const syFull=R=>({salary:R.salary||0,rt:R.rt||0,lim:R.lim||{},cu:R.cu||0,items:R.items||[],goals:R.goals||[],aportes:R.aportes||[],del:R.del||{}});
-const sySig=o=>JSON.stringify([o.salary,o.rt||0,o.lim||{},o.cu||0,...['items','goals','aportes'].map(c=>(o[c]||[]).map(e=>e.id+':'+(e.u||0)).sort()),Object.entries(o.del||{}).sort()]);
+const syPayload=(s=S)=>({salary:s.salary||0,rt:s.rt||0,lim:s.lim||{},cu:s.cu||0,items:s.items||[],goals:s.goals||[],aportes:s.aportes||[],fixos:s.fixos||[],cards:s.cards||[],del:s.del||{}});
+const syFull=R=>({salary:R.salary||0,rt:R.rt||0,lim:R.lim||{},cu:R.cu||0,items:R.items||[],goals:R.goals||[],aportes:R.aportes||[],fixos:R.fixos||[],cards:R.cards||[],del:R.del||{}});
+const sySig=o=>JSON.stringify([o.salary,o.rt||0,o.lim||{},o.cu||0,...['items','goals','aportes','fixos','cards'].map(c=>(o[c]||[]).map(e=>e.id+':'+(e.u||0)).sort()),Object.entries(o.del||{}).sort()]);
 /* ----- carimbo de data nas mudanças (detecta edições e exclusões sozinho) ----- */
 function syStamp(){const now=Date.now();let ch=false;S.del=S.del||{};SY.sig=SY.sig||{};const seen={};
-for(const c of ['items','goals','aportes'])for(const e of S[c]||[]){seen[e.id]=1;const{u,...r}=e,s=JSON.stringify(r);if(SY.sig[e.id]!==s){e.u=now;SY.sig[e.id]=s;ch=true}}
+for(const c of SYC)for(const e of S[c]||[]){seen[e.id]=1;const{u,...r}=e,s=JSON.stringify(r);if(SY.sig[e.id]!==s){e.u=e.auto?1:now;SY.sig[e.id]=s;ch=true}}
 for(const id in SY.sig)if(!seen[id]){S.del[id]=now;delete SY.sig[id];ch=true}
 const cs=JSON.stringify([S.salary,S.rt||0,S.lim||{}]);if(SY.csig!==cs){S.cu=now;SY.csig=cs;ch=true}
 return ch}
-function syRebuild(){SY.sig={};for(const c of ['items','goals','aportes'])for(const e of S[c]||[]){const{u,...r}=e;SY.sig[e.id]=JSON.stringify(r)}SY.csig=JSON.stringify([S.salary,S.rt||0,S.lim||{}]);syS()}
+function syRebuild(){SY.sig={};for(const c of SYC)for(const e of S[c]||[]){const{u,...r}=e;SY.sig[e.id]=JSON.stringify(r)}SY.csig=JSON.stringify([S.salary,S.rt||0,S.lim||{}]);syS()}
 function syStampHook(){if(!syOn())return;syStamp();syS();syLater()}
 const syLater=()=>{clearTimeout(syT);syT=setTimeout(()=>syncNow(true),2000)};
 /* ----- mesclagem ----- */
 function syMerge(L,R){const M={...L};M.del={...(R.del||{})};for(const k in (L.del||{}))M.del[k]=Math.max(M.del[k]||0,L.del[k]);
-for(const c of ['items','goals','aportes']){const m={};for(const e of (R[c]||[]))m[e.id]=e;for(const e of (L[c]||[])){const o=m[e.id];if(!o||(e.u||0)>=(o.u||0))m[e.id]=e}
+for(const c of SYC){const m={};for(const e of (R[c]||[]))m[e.id]=e;for(const e of (L[c]||[])){const o=m[e.id];if(!o||(e.u||0)>=(o.u||0))m[e.id]=e}
 M[c]=Object.values(m).filter(e=>!(M.del[e.id]&&M.del[e.id]>=(e.u||0)))}
 if((R.cu||0)>(L.cu||0)){M.salary=R.salary;M.rt=R.rt;M.lim=R.lim;M.cu=R.cu}
 const old=Date.now()-90*864e5;for(const k in M.del)if(M.del[k]<old)delete M.del[k];
 return M}
-function syApply(M){S.salary=M.salary||0;S.rt=M.rt||0;S.lim=M.lim||{};S.cu=M.cu||0;S.items=M.items;S.goals=M.goals;S.aportes=M.aportes;S.del=M.del||{};delete S.seeded;syRebuild();syPersist()}
+function syApply(M){S.salary=M.salary||0;S.rt=M.rt||0;S.lim=M.lim||{};S.cu=M.cu||0;S.items=M.items;S.goals=M.goals;S.aportes=M.aportes;S.fixos=M.fixos||[];S.cards=M.cards||[];S.del=M.del||{};delete S.seeded;syRebuild();syPersist()}
 /* ----- conversa com o Supabase ----- */
 async function syRefresh(){const r=await fetch(SY.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SY.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SY.rt})});const j=await r.json().catch(()=>({}));
 if(!r.ok||!j.access_token){if(r.status>=400&&r.status<500){SY.rt='';SY.err='Sessão expirada. Entre de novo.';syS()}throw new Error('Sessão expirada')}
@@ -70,7 +76,7 @@ finally{syBusy=false;syUI()}}
 /* ----- primeira conexão ----- */
 async function syFirst(){SY.sig={};SY.csig='';if(syStamp())syPersist();syS();
 const rows=await syGet(),R=rows[0]&&rows[0].dados;
-if(!R||!((R.items||[]).length||(R.goals||[]).length||R.salary)){await syPut(syPayload());SY.last=Date.now();SY.err='';syS();return 'enviado'}
+if(!R||!((R.items||[]).length||(R.goals||[]).length||(R.fixos||[]).length||(R.cards||[]).length||R.salary)){await syPut(syPayload());SY.last=Date.now();SY.err='';syS();return 'enviado'}
 if(S.seeded){syApply(syFull(R));SY.last=Date.now();SY.err='';syS();return 'nuvem'}
 syR=R;
 $('#sh').innerHTML=`<div class="bd" onclick="cl()"></div><div class="pn"><h3>Já existem dados na nuvem</h3><p style="margin:0 0 12px;font-size:13px;color:var(--mu)">Este aparelho também tem dados. O que fazer?</p><div class="mu"><button onclick="syPick('merge')">⇄ Juntar os dois<small>Recomendado: mantém tudo e usa a edição mais recente de cada item</small></button><button onclick="syPick('cloud')">☁ Usar os dados da nuvem<small>Substitui os dados deste aparelho (uma cópia fica guardada)</small></button><button class="dg" onclick="syPick('local')">📱 Usar os dados deste aparelho<small>Substitui o que está na nuvem</small></button></div></div>`;
@@ -97,13 +103,13 @@ function syOut(){SY={};syS();cl();render();toast('Desconectado. Os dados continu
 function syncForm(){
 if(syOn()){$('#sh').innerHTML=`<div class="bd" onclick="cl()"></div><div class="pn"><h3>Sincronização na nuvem</h3><p style="margin:0 0 4px;font-size:14px">Conectado como <b>${esc(SY.email||'')}</b></p><small id="sysb">${esc(syDesc())}</small><div class="mu"><button onclick="syncNow(false)">⟳ Sincronizar agora<small>Envia e recebe as mudanças neste momento</small></button><button onclick="syCopyTxt(syCode(),'Código copiado: cole nos outros aparelhos')">⎘ Copiar código de conexão<small>Cole nos outros aparelhos para não digitar o endereço e a chave</small></button><button class="dg" onclick="syOut()">Sair da nuvem neste aparelho<small>Os dados continuam salvos aqui</small></button></div><div class="bt" style="grid-template-columns:1fr"><button class="gh" onclick="cl()">Fechar</button></div></div>`}
 else{$('#sh').innerHTML=`<div class="bd" onclick="cl()"></div><div class="pn sy"><h3>Sincronização na nuvem</h3><p style="margin:0 0 10px;font-size:13px;color:var(--mu)">Entre com a mesma conta nos 3 aparelhos e os dados ficam iguais. Primeira vez? Veja o passo a passo abaixo.</p>
-<label>Código de conexão (se já tiver copiado de outro aparelho)<input id="sy0" placeholder="Cole aqui e pule os dois campos seguintes" autocomplete="off"></label>
-<label>Endereço do projeto<input id="sy1" placeholder="https://xxxx.supabase.co" autocomplete="off" inputmode="url"></label>
-<label>Chave pública (anon / publishable)<input id="sy2" placeholder="eyJ... ou sb_publishable_..." autocomplete="off"></label>
+<div ${temNuvem()?'hidden':''}><label>Código de conexão (se já tiver copiado de outro aparelho)<input id="sy0" placeholder="Cole aqui e pule os dois campos seguintes" autocomplete="off"></label>
+<label>Endereço do projeto<input id="sy1" value="${esc(NUVEM.url)}" placeholder="https://xxxx.supabase.co" autocomplete="off" inputmode="url"></label>
+<label>Chave pública (anon / publishable)<input id="sy2" placeholder="eyJ... ou sb_publishable_..." autocomplete="off" value="${esc(NUVEM.key)}"></label></div>
 <label>E-mail<input id="sy3" type="email" autocomplete="email"></label>
 <label>Senha (mínimo 6 caracteres)<input id="sy4" type="password" autocomplete="current-password"></label>
 <div class="bt"><button class="gh" onclick="syLogin('up')">Criar conta</button><button class="pr" onclick="syLogin('in')">Entrar</button></div>
-<details><summary>Como configurar (só na primeira vez)</summary><ol><li>Crie uma conta grátis em <b>supabase.com</b> e um <b>novo projeto</b> (anote a senha do banco).</li><li>Menu <b>SQL Editor</b>: cole o código abaixo e clique em <b>Run</b>.<button class="gh sm" onclick="syCopyTxt(SQL,'SQL copiado')">Copiar SQL</button><pre>${SQL}</pre></li><li><b>Authentication</b>, depois <b>Sign In / Providers</b>, depois <b>Email</b>: desligue <b>Confirm email</b>.</li><li><b>Project Settings</b>, depois <b>API</b>: copie o <b>Project URL</b> e a chave <b>anon / publishable</b> e cole acima.</li><li>Toque em <b>Criar conta</b> neste aparelho. Nos outros, use <b>Entrar</b> com o mesmo e-mail e senha.</li></ol></details>
+<details ${temNuvem()?'hidden':''}><summary>Como configurar (só na primeira vez)</summary><ol><li>Crie uma conta grátis em <b>supabase.com</b> e um <b>novo projeto</b> (anote a senha do banco).</li><li>Menu <b>SQL Editor</b>: cole o código abaixo e clique em <b>Run</b>.<button class="gh sm" onclick="syCopyTxt(SQL,'SQL copiado')">Copiar SQL</button><pre>${SQL}</pre></li><li><b>Authentication</b>, depois <b>Sign In / Providers</b>, depois <b>Email</b>: desligue <b>Confirm email</b>.</li><li><b>Project Settings</b>: copie o <b>Project URL</b> e, em <b>API Keys</b>, a chave <b>publishable</b> e cole acima.</li><li>Toque em <b>Criar conta</b> neste aparelho. Nos outros, use <b>Entrar</b> com o mesmo e-mail e senha.</li></ol></details>
 <button class="gh" style="width:100%;margin-top:10px" onclick="cl()">Fechar</button></div>`}
 $('#sh').classList.add('open');cb=null}
 /* ----- gatilhos: ao abrir, ao voltar para o app, ao recuperar a internet e a cada 45 s ----- */

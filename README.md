@@ -2,10 +2,8 @@
 
 App PWA local de controle financeiro, com cinco abas: **Painel, Gastos, Dívidas, Metas e Reserva**. Tema escuro (preto, roxo e violeta), em português, pensado para Android. Funciona offline depois da primeira visita.
 
-## Já vem cadastrado
-Salário R$ 1.621,00 e os gastos: Cartão Nubank 186, Cartão Riachuelo 186 (dívidas), Pulseira Jéssica 100, Perfumes 196, Shopee 50, Dados móveis TIM 60, Plano da dentadura 35, Alimentação 150 e Transporte 150. Saldo inicial: **R$ 508,00**. Meta da reserva: R$ 1.000,00 (editável).
-
-Se você já usava a versão anterior neste mesmo endereço, o app **importa automaticamente** os dados dela (salário, gastos, pagos, metas e reserva) na primeira abertura. Os dados antigos não são apagados.
+## Começa vazio
+O app não traz mais dados de exemplo. Quem já tinha dados salvos neste navegador continua com eles.
 
 ## Rodar no Termux
 ```bash
@@ -86,3 +84,15 @@ Configurações → **Sincronização na nuvem**. Passo a passo completo no arqu
 - Sincroniza ao salvar, ao abrir/voltar para o app, ao recuperar a internet e a cada 45 s. Com um formulário aberto, espera fechar.
 - Tema e sons ficam só em cada aparelho.
 - Para poupar a cota de tráfego do plano gratuito, o app confere só a data da última gravação (poucos bytes) e **só baixa os dados quando algo mudou**.
+
+
+## Build 17
+- **Gastos fixos:** marque "Gasto fixo" ao lançar, ou use "＋ Novo fixo" na aba Gastos. Repete todo mês; dá para editar ou parar.
+- **Cartões de crédito** (aba Dívidas): limite, disponível, a pagar no mês, compras parceladas e "Pagar fatura".
+- **Temas:** AMOLED, Escuro, Rosa claro e Roxo/lilás.
+- **Perfis:** toque em "Olá, ..." no topo. Cada perfil tem dados separados neste navegador; não há senha.
+- **Zerar dados:** em Configurações; pede a palavra ZERAR e baixa um backup antes.
+- Se usa a nuvem, atualize todos os aparelhos para esta versão.
+
+## Build 19
+- Tema rosa redesenhado; som de tecla no toque (Configurações → Som do toque); animações leves e confete ao pagar.

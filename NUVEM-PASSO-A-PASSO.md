@@ -9,18 +9,30 @@ Serviço usado: **Supabase** (plano gratuito). Você precisa fazer isto **uma ve
 
 ## 2. Criar a tabela (cola e executa)
 1. No menu da esquerda, abra **SQL Editor** e depois **New query**.
-2. Cole o código abaixo e clique em **Run**. (Ele também está no app: Configurações → Sincronização na nuvem → Como configurar → Copiar SQL.)
+2. Cole o código abaixo (é o mesmo do arquivo `supabase.sql`) e clique em **Run**. (Ele também está no app: Configurações → Sincronização na nuvem → Como configurar → Copiar SQL.)
 
 ```sql
+-- Meu Financeiro: cole tudo no SQL Editor do Supabase e clique em Run.
+-- Pode rodar mais de uma vez sem perder dados.
 create table if not exists public.meu_financeiro (
   user_id uuid primary key references auth.users(id) on delete cascade,
   dados jsonb not null default '{}'::jsonb,
   atualizado timestamptz not null default now()
 );
+
+-- Cada conta só enxerga a própria linha
 alter table public.meu_financeiro enable row level security;
-create policy "dono_le" on public.meu_financeiro for select using (auth.uid() = user_id);
-create policy "dono_insere" on public.meu_financeiro for insert with check (auth.uid() = user_id);
-create policy "dono_atualiza" on public.meu_financeiro for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Libera a tabela para a API, só para quem entrou com e-mail e senha
+revoke all on public.meu_financeiro from anon;
+grant select, insert, update on public.meu_financeiro to authenticated;
+
+drop policy if exists "dono_le" on public.meu_financeiro;
+drop policy if exists "dono_insere" on public.meu_financeiro;
+drop policy if exists "dono_atualiza" on public.meu_financeiro;
+create policy "dono_le" on public.meu_financeiro for select to authenticated using ((select auth.uid()) = user_id);
+create policy "dono_insere" on public.meu_financeiro for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "dono_atualiza" on public.meu_financeiro for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 ```
 Esse código garante que cada conta só enxerga os próprios dados.
 
@@ -29,7 +41,11 @@ Esse código garante que cada conta só enxerga os próprios dados.
 (Se preferir manter ligado, confirme o e-mail recebido antes de tocar em Entrar.)
 
 ## 4. Copiar o endereço e a chave
-**Project Settings** → **API** (ou **API Keys**): copie o **Project URL** e a chave **anon / publishable**. É a chave pública, feita para ficar no app; a proteção está nas regras do passo 2. **Nunca** use a chave "service_role" / "secret".
+**Project Settings** → **API Keys** (o Project URL também aparece no botão **Connect**): copie o **Project URL** e a chave **anon / publishable**. É a chave pública, feita para ficar no app; a proteção está nas regras do passo 2. **Nunca** use a chave "service_role" / "secret".
+
+## Para os visitantes do site (cada um com seu perfil)
+Abra `js/config.js`, preencha `url` e `key` com os seus valores e publique. Assim cada pessoa só informa nome, e-mail e senha, e enxerga apenas os próprios dados.
+Atenção: com o site público, qualquer pessoa pode criar conta no seu projeto. Para fechar, desligue **Allow new users to sign up** em Authentication depois que as pessoas certas se cadastrarem.
 
 ## 5. Conectar o primeiro aparelho (o que já tem seus dados)
 App → **Configurações** → **Sincronização na nuvem**: cole o endereço e a chave, escreva um e-mail e uma senha (mínimo 6 caracteres) e toque em **Criar conta**. Os dados deste aparelho sobem para a nuvem.
@@ -45,7 +61,7 @@ Nos outros: Configurações → Sincronização na nuvem → cole o código, esc
 - Sem internet tudo funciona; ao voltar a conexão, ele envia e junta as mudanças.
 - Se duas pessoas/aparelhos editarem a **mesma conta**, vale a edição mais recente. Excluir uma conta em um aparelho exclui nos outros.
 - Tema e sons são de cada aparelho.
-- Projetos gratuitos do Supabase são **pausados após cerca de 1 semana sem uso**; como o app sincroniza sempre que abre, isso é raro. Se pausar, basta clicar em **Restore** no painel do Supabase.
+- Projetos gratuitos do Supabase são **pausados após cerca de 1 semana sem uso**; se ninguém abrir o app por uma semana, isso pode acontecer. Se pausar, basta clicar em **Restore** no painel do Supabase.
 - Faça **⬇ Backup** de vez em quando; é uma segunda proteção.
 
 ## Problemas comuns

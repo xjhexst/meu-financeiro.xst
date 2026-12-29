@@ -1,7 +1,7 @@
 {
-  "name": "Meu Financeiro - Jhennifer",
+  "name": "Meu Financeiro",
   "short_name": "Financeiro",
-  "description": "Controle financeiro pessoal da Jhennifer",
+  "description": "Controle financeiro pessoal",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
