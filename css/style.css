@@ -390,3 +390,42 @@ body.rosa .wallet{background:radial-gradient(90% 60% at 100% 0,#ffffff55,transpa
 
 [hidden]{display:none!important}
 .pn .mu>button{display:block;width:100%;text-align:left;background:var(--c1);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;color:var(--tx)}.pn .mu>button small{display:block;margin-top:2px}
+.ver{display:block;text-align:center;padding:14px 0 2px}
+
+/* ===== Temas v24: preto premium e violeta ===== */
+body{--d1:#f4f4f5;--d2:#a1a1aa;--d3:#63636b;--d4:#35353b}
+body:not(.rosa),body:not(.rosa) :is(input,button,select){font-family:Sora,Inter,system-ui,sans-serif}
+body:not(.rosa){--line:#ffffff12}
+body.amoled{--bg:#000;--c1:#0e0e10;--c2:#141417}
+body:not(.amoled):not(.rosa):not(.lilas){--bg:#101012;--c1:#1a1a1d;--c2:#1f1f23}
+body.lilas{--bg:#0b0918;--c1:#17142b;--c2:#1d1936;--line:#ffffff14;--tx:#f5f3ff;--mu:#a29cc4;--pri:#a78bfa;--acc:#6d4aff;--accTx:#fff;--soft:#241f43;--d1:#8b5cf6;--d2:#c4b5fd;--d3:#5b3fd6;--d4:#3a3166;
+ background:var(--bg) radial-gradient(120% 320px at 50% -60px,#7c3aed80,transparent 70%) no-repeat}
+body.rosa{--d1:#c5346c;--d2:#f06d98;--d3:#f7a8c0;--d4:#8c2f5c}
+body:not(.rosa) :is(.card,.row,.tbw){border-radius:22px;border-color:var(--line)}
+body:not(.rosa) .card{background:linear-gradient(160deg,#ffffff0a,transparent 55%),var(--c1)}
+body:not(.rosa) .hero.h-pos{background:linear-gradient(160deg,#ffffff0d,transparent 50%),radial-gradient(90% 100% at 100% 100%,#10b98130,transparent 65%),var(--c1);border-color:var(--line)}
+body.lilas .hero.h-pos{background:radial-gradient(100% 120% at 100% 0,#8b5cf666,transparent 65%),var(--c1)}
+body.lilas :is(.bar i,.ctb i){background:var(--acc)}
+.big{font-size:36px}
+.faisca{display:block;width:100%;height:52px;margin:2px 0 10px;color:var(--ok)}.hero.h-neg .faisca{color:var(--bad)}.hero.h-amb .faisca{color:var(--wa)}body.rosa .faisca{color:#fff}
+.olho{background:none;border:0;padding:0 6px;vertical-align:middle;color:inherit}.olho svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+body.oculto :is(.big,.card b,.rv,.cv,.tile small,.faisca,.cl b,.ctr>span+span,.tb .r,.fxr>span+span,.pcsal b){filter:blur(7px)}
+.acoes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;grid-column:1/-1}
+.acoes button{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--c1);border:1px solid var(--line);border-radius:18px;padding:14px 4px 11px;font-size:11px;color:var(--tx)}
+.acoes i{display:flex}.acoes svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body.lilas .acoes i{color:var(--pri)}body.rosa .acoes button{border-color:#fff;box-shadow:0 8px 18px #b83a6a1a}body.rosa .acoes i{color:var(--acc)}
+.recentes{grid-column:1/-1}.recentes .ch{align-items:center;margin-bottom:4px}.recentes .ch button{background:none;border:0;color:var(--mu);font-size:12px}
+.rec{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:10px 0;text-align:left;color:var(--tx)}
+.rec>i{width:40px;height:40px;border-radius:50%;background:#8882;display:grid;place-items:center;font-style:normal;flex:none}
+.rec span{flex:1;min-width:0}.rec b{display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rec small{display:block;font-size:11px}.rec .fim{flex:none;text-align:right}
+.rosca{display:flex;align-items:center;gap:18px;margin:14px 0 4px}.rosca svg{width:110px;height:110px;flex:none}.rosca ul{list-style:none;margin:0;padding:0;flex:1;font-size:12px}
+.rosca li{display:flex;align-items:center;gap:8px;padding:4px 0;color:var(--mu)}.rosca li i{width:8px;height:8px;border-radius:50%;flex:none}.rosca li b{margin-left:auto;color:var(--tx);font-weight:500}
+@media(max-width:767px){
+ header h1::before{content:attr(data-av);float:left;width:40px;height:40px;border-radius:50%;margin-right:10px;background:var(--c1);border:1px solid var(--line);display:grid;place-items:center;font-size:16px}
+ header h1{font-size:16px}
+ body nav{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border-radius:26px;border:1px solid var(--line);padding:7px 6px;box-shadow:0 10px 30px #0007}
+ body.rosa nav{border-radius:26px}
+ nav button{border-radius:18px;padding:7px 2px}body nav .on{background:#8883}
+ body{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+ .fab{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+}

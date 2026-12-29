@@ -40,9 +40,9 @@ Toque nos três pontinhos (⋯) de qualquer conta:
 ## Metas: ajustar a imagem
 Ao adicionar ou editar uma meta, arraste a foto para reposicionar, use o controle de zoom e **Resetar** ou **Trocar foto**. O enquadramento fica salvo e aparece igual no cartão da meta.
 
-## Relatório em PDF (para o pai e a mãe)
+## Relatório em PDF
 - No Painel (botão **📄 Relatório em PDF**) ou na aba Gastos. Funciona offline: o PDF é montado no próprio celular.
-- Traz o resumo do mês (salário, gastos, pago, a pagar, disponível, dívidas, % da renda), a relação de gastos e dívidas com situação (paga, pendente, atrasada, adiada), as contas desconsideradas à parte, observação opcional e campos de **ciência** para assinatura do pai e da mãe.
+- Traz o resumo do mês (salário, gastos, pago, a pagar, disponível, dívidas, % da renda), a relação de gastos e dívidas com situação (paga, pendente, atrasada, adiada), as contas desconsideradas à parte e observação opcional.
 - **Baixar PDF** salva em Downloads; **Compartilhar** abre o WhatsApp, e-mail etc. O relatório é do mês exibido no topo do app.
 
 ## Se a versão nova não aparecer
@@ -104,3 +104,10 @@ Configurações → **Sincronização na nuvem**. Passo a passo completo no arqu
 - Cartões em formato de carteira: só limite total e valor a pagar no mês (sem registrar compra por compra).
 - Login com e-mail e senha (quando `js/config.js` está preenchido), "Continuar sem conta" e "Sair da conta".
 - Configurações reorganizadas em grupos.
+
+## Versão 23
+- O número da versão aparece no fim das Configurações e no nome do ZIP.
+
+## Versão 24
+- Temas renovados (saldo com mini-gráfico e botão de ocultar valores, ações rápidas, atividade recente, rosca de categorias, menu flutuante no celular).
+- PDF sem os campos de assinatura dos responsáveis.
