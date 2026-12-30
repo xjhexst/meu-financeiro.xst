@@ -1,6 +1,6 @@
 /* ===== Perfis: cada navegador guarda os seus; cada perfil tem dados separados =====
    O perfil "p1" usa as mesmas chaves de sempre, então os dados já cadastrados não mudam de lugar. */
-const VERSAO=24; // subir a cada entrega, junto com ?v= (index.html) e CACHE (sw.js)
+const VERSAO=25; // subir a cada entrega, junto com ?v= (index.html) e CACHE (sw.js)
 const PFK='mf_perfis_v1';
 let PF=null;try{PF=JSON.parse(localStorage.getItem(PFK))}catch(e){}
 if(!PF||!Array.isArray(PF.lista)||!PF.lista.length){

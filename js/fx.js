@@ -13,7 +13,7 @@ else if(k==='thock'){estalo(t,700,1.5,.55,.05);nota(t,150,.16,.06,'triangle');es
 else estalo(t,2200,1,.12,.02)}catch(e){}}
 // os bipes antigos viram: clique (no toque) + musiquinha só nas conquistas
 snd=function(f){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}if(!S.sound||f<850)return;try{const t=audio().currentTime+.06;[660,880,1320].forEach((n,i)=>nota(t+i*.08,n,.07,.18))}catch(e){}};
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,select,input[type=checkbox],.cat,.ri,.pfb,.tn,th,summary,.kp-sal'))tecla()},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,select,input[type=checkbox],.cartao,.bolso,.cat,.ri,.pfb,.tn,th,summary,.kp-sal'))tecla()},true);
 
 const calmo=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 let ultimo={x:innerWidth/2,y:innerHeight/2};

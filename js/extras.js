@@ -35,28 +35,46 @@ function setFatura(c,v){const{l,total}=faturaDe(c);if(Math.abs(v-total)<.005)ret
 let fica=v>0?(l.find(i=>i.id.startsWith('fat_'))||l.find(i=>!i.fx)):null;l.filter(i=>i!==fica).forEach(tiraItem);if(!(v>0))return;
 if(!fica){let id='fat_'+c.id+'_'+ym;if(S.items.some(i=>i.id===id))id=uid();fica={id,kind:'divida',cat:'Cartão',card:c.id};S.items.push(fica)}
 Object.assign(fica,{name:'Fatura '+c.name,value:v,due:c.day?diaNoMes(ym,c.day):ym+'-01',nd:!c.day,paid:false});delete fica.auto}
-const plastico=c=>`<div class="plast" style="--cc:${c.color}"><div class="pl1"><b>${esc(c.name)}</b>${chipIco}</div><div class="pl2">•••• •••• •••• ${esc(c.last4||'••••')}</div><div class="pl1"><span>${esc(pfNome())}</span><em>${esc(c.brand&&c.brand!=='Outra'?c.brand:'')}</em></div></div>`;
-function verCartao(id){cardSel=id;snd(500);render()}
-function filtraCard(b){cardFlt=b;cardSel='';render()}
-function cardsHtml(){const marcas=[...new Set(S.cards.map(c=>c.brand||'Outra'))];if(!marcas.includes(cardFlt))cardFlt='';
-const L=S.cards.filter(c=>!cardFlt||(c.brand||'Outra')===cardFlt),c=L.find(x=>x.id===cardSel)||L[0];
-let corpo='';
-if(c){cardSel=c.id;const k=L.indexOf(c),atras=L.length>1?[...L.slice(k+1),...L.slice(0,k)].slice(0,2).reverse():[],f=faturaDe(c),todos=sum(S.cards.map(x=>({value:faturaDe(x).aberto})));
-const venc=c.day?' · vence dia '+c.day:'';
-corpo=`<div class="wl"><div class="pilha" data-n="${L.length}">${atras.map(a=>`<button class="atras" style="--cc:${a.color}" onclick="verCartao('${a.id}')" aria-label="Ver cartão ${esc(a.name)}">${esc(a.name)}</button>`).join('')}${plastico(c)}</div>
-<div class="winfo"><div class="wst"><div><small>Limite total</small><b>${brl(c.limit)}</b></div><div><small>A pagar este mês</small><b class="${f.aberto?'neg':'pos'}">${brl(f.aberto)}</b></div></div>
-<small>${f.paga?`✓ Fatura de ${mnome(ym+'-01')} paga (${brl(f.total)})`:f.total?`Fatura de ${mnome(ym+'-01')}${venc}`:`Nenhuma fatura informada em ${mnome(ym+'-01')}${venc}`}</small>
-<div class="wbt"><button class="pr" onclick="faturaForm('${c.id}')">${f.total?'Alterar fatura':'Informar fatura'}</button>${f.total?`<button class="gh" onclick="alternaPaga('${c.id}')">${f.paga?'↩ Reabrir':'✓ Paguei'}</button>`:''}<button class="gh" onclick="cardForm('${c.id}')" aria-label="Editar cartão">✎</button></div>
-${S.cards.length>1?`<small>Todos os cartões: <b>${brl(todos)}</b> a pagar · limite somado ${brl(sum(S.cards.map(x=>({value:x.limit}))))}</small>`:''}</div></div>`}
-return `<section class="wallet larga"><div class="wtop"><h3>Seus cartões</h3>${marcas.length>1?`<div class="mcs">${['',...marcas].map(b=>`<button class="${cardFlt===b?'on':''}" onclick="filtraCard('${b}')">${b||'Todos'}</button>`).join('')}</div>`:''}</div>${corpo}<button class="addc" onclick="cardForm()">＋ Adicionar cartão</button></section>`}
+/* carteira: bolso com os cartões; passar o mouse ou tocar abre, tocar num cartão levanta, tocar de novo vira */
+let cartAberta=false,cartAlto=false,verValores=false;try{verValores=localStorage.getItem('mf_carteira_ver')==='1'}catch(e){}
+const mola=(()=>{const k=280,d=22,m=.8,z=d/(2*Math.sqrt(k*m)),w=Math.sqrt(k/m),wd=w*Math.sqrt(1-z*z),p=[];
+for(let n=0;n<=40;n++){const t=n/40*.7;p.push(n===40?1:+(1-Math.exp(-z*w*t)*(z*w/wd*Math.sin(wd*t)+Math.cos(wd*t))).toFixed(4))}return'linear('+p.join(',')+')'})();
+if(window.CSS&&CSS.supports('transition-timing-function',mola))document.documentElement.style.setProperty('--mola',mola);
+const val=v=>verValores?brl(v):'R$ ••••';
+const totalAberto=()=>S.cards.reduce((s,c)=>s+faturaDe(c).aberto,0);
+function faces(c){const f=faturaDe(c);return `<div class="giro"><div class="face frente"><div class="pl1"><b>${esc(c.name)}</b><strong>${val(f.aberto)}</strong></div><div class="pl1 meio">${chipIco}<span>${f.paga?'✓ paga':'a pagar no mês'}</span></div><div class="pl1"><span class="num">•••• ${esc(c.last4||'••••')}</span><em>${esc(c.brand&&c.brand!=='Outra'?c.brand:'')}</em></div></div>
+<div class="face verso"><i class="tarja"></i><div class="vl"><span>Limite total</span><b>${val(c.limit)}</b></div><div class="pl1 vr"><span>${c.day?'vence dia '+c.day:'sem vencimento'}</span><span>${esc(pfNome())}</span></div></div></div>`}
+function painelCartao(c){const f=faturaDe(c),venc=c.day?' · vence dia '+c.day:'';
+return `<div class="wst"><div><small>Limite total</small><b>${val(c.limit)}</b></div><div><small>A pagar este mês</small><b class="${f.aberto?'neg':'pos'}">${val(f.aberto)}</b></div></div>
+<small>${esc(c.name)} · ${f.paga?`✓ fatura de ${mnome(ym+'-01')} paga`:f.total?`fatura de ${mnome(ym+'-01')}${venc}`:`nenhuma fatura em ${mnome(ym+'-01')}${venc}`}</small>
+<div class="wbt"><button class="pr" onclick="faturaForm('${c.id}')">${f.total?'Alterar fatura':'Informar fatura'}</button>${f.total?`<button class="gh" onclick="alternaPaga('${c.id}')">${f.paga?'↩ Reabrir':'✓ Paguei'}</button>`:''}<button class="gh" onclick="cardForm('${c.id}')" aria-label="Editar cartão">✎</button></div>`}
+function verCartao(id){cardSel=id;cartAlto=false;snd(500);render()}
+function cardsHtml(){const n=S.cards.length;
+if(!n)return `<section class="wallet larga"><div class="wtop"><h3>Seus cartões</h3></div><p class="wvazio">Cadastre um cartão com o limite e o valor da fatura.</p><button class="addc" onclick="cardForm()">＋ Adicionar cartão</button></section>`;
+let k=S.cards.findIndex(c=>c.id===cardSel);if(k<0){k=0;cartAlto=false}const c=S.cards[k];cardSel=c.id;
+// no máximo 3 no bolso; o escolhido fica na frente
+const vis=[...S.cards.slice(k),...S.cards.slice(0,k)].slice(0,3).reverse(),base=3-vis.length;
+return `<section class="wallet larga"><div class="wtop"><h3>Seus cartões</h3><button class="addm" onclick="cardForm()">＋ Novo</button></div>
+${n>1?`<div class="mcs">${S.cards.map(o=>`<button data-id="${o.id}" class="${o===c?'on':''}" onclick="verCartao('${o.id}')">${esc(o.name)}</button>`).join('')}</div>`:''}
+<div class="wl"><div class="bolso ${cartAberta?'aberta':''}" onclick="tocaBolso(event)" onmouseleave="baixa()"><div class="fundo"></div>
+${vis.map((o,i)=>`<div class="cartao p${base+i} g${S.cards.indexOf(o)%3+1} ${cartAlto&&o===c?'alto':''}" data-id="${o.id}" role="button" tabindex="0" aria-label="Cartão ${esc(o.name)}" onkeydown="if(event.key==='Enter'){tecla();tocaCartao(this)}">${faces(o)}</div>`).join('')}
+<div class="aba"><svg viewBox="0 0 380 210" preserveAspectRatio="none" aria-hidden="true"><path d="M28 0H115C135 0 150 28 190 28S245 0 265 0H352A28 28 0 01380 28V182A28 28 0 01352 210H28A28 28 0 010 182V28A28 28 0 0128 0Z"/></svg>
+<div class="abac"><button class="rev" onclick="event.stopPropagation();revela()" aria-pressed="${verValores}">${verValores?'Ocultar valores':'Revelar valores'} ${svg(OLHO)}</button><div class="saldo">${verValores?brl(totalAberto()):'✱✱✱✱✱✱'}</div><span>Total a pagar este mês</span></div></div></div>
+<div class="winfo" id="winfo">${painelCartao(c)}</div></div><p class="wdica">Toque na carteira para abrir · no cartão para levantar e virar</p></section>`}
+function tocaCartao(el){const b=el.closest('.bolso');
+if(el.classList.contains('alto'))el.classList.toggle('virado');
+else{b.querySelectorAll('.cartao').forEach(x=>x.classList.remove('alto','virado'));el.classList.add('alto');cardSel=el.dataset.id;cartAlto=true;b.closest('.wallet').querySelectorAll('.mcs button').forEach(x=>x.classList.toggle('on',x.dataset.id===cardSel));$('#winfo').innerHTML=painelCartao(S.cards.find(x=>x.id===cardSel))}}
+function baixa(){cartAlto=false;document.querySelectorAll('.cartao').forEach(x=>x.classList.remove('alto','virado'))}
+function tocaBolso(e){const el=e.target.closest('.cartao');if(el)return tocaCartao(el);if(cartAlto)return baixa();cartAberta=!cartAberta;e.currentTarget.classList.toggle('aberta',cartAberta)}
+function revela(){verValores=!verValores;try{localStorage.setItem('mf_carteira_ver',verValores?'1':'0')}catch(e){}render();const s=document.querySelector('.saldo');if(s)s.classList.add('troca')}
 function faturaForm(id){const c=S.cards.find(x=>x.id==id),f=faturaDe(c);
 sheet('Fatura do '+esc(c.name),`<label>Valor de ${mnome(ym+'-01')} (R$)<input id="f1" inputmode="decimal" value="${f.total?f.total.toFixed(2).replace('.',','):''}" placeholder="0,00"></label><small style="display:block;margin-bottom:10px">É o total da fatura. Deixe 0 para remover.${f.l.length>1?` Os ${f.l.length} lançamentos deste cartão no mês serão unidos em um só.`:''}</small>`,()=>{const v=num($('#f1').value);if(!(v>=0))return toast('Valor inválido');setFatura(c,v);return true})}
 function alternaPaga(id){const c=S.cards.find(x=>x.id==id),f=faturaDe(c),p=!f.paga;f.l.forEach(i=>{i.paid=p;delete i.auto});snd(p?880:440);save();if(p&&typeof confete==='function')confete()}
 function cardForm(id){const c=id?S.cards.find(x=>x.id==id):{name:'',limit:'',day:'',color:CORES.Roxo,brand:'Visa',last4:''},atual=id?faturaDe(c).total:0,txt=atual?atual.toFixed(2).replace('.',','):'';
 const op=(l,v)=>l.map(([t,x])=>`<option value="${x}" ${x===v?'selected':''}>${t}</option>`).join('');
-sheet(id?'Editar cartão':'Novo cartão',`<label>Nome do cartão<input id="f1" value="${esc(c.name)}" placeholder="Ex.: Nubank"></label><label>Limite total (R$)<input id="f2" inputmode="decimal" value="${c.limit}" placeholder="0,00"></label><label>A pagar este mês (R$)<input id="f6" inputmode="decimal" value="${txt}" placeholder="0,00"></label><label>Dia do vencimento (opcional)<input id="f3" type="number" min="1" max="31" value="${c.day||''}"></label><label>Bandeira<select id="f7">${op(BANDEIRAS.map(b=>[b,b]),c.brand||'Outra')}</select></label><label>4 últimos dígitos (opcional)<input id="f8" inputmode="numeric" maxlength="4" value="${esc(c.last4||'')}"></label><label>Cor<select id="f4">${op(Object.entries(CORES),c.color)}</select></label>${id?`<button class="gh" style="width:100%;margin-bottom:10px" onclick="delCard('${id}')">🗑 Excluir cartão</button>`:'<label class="chk"><input type="checkbox" id="f5" checked> Ligar as dívidas não pagas que têm esse nome</label>'}`,()=>{
+sheet(id?'Editar cartão':'Novo cartão',`<label>Nome do cartão<input id="f1" value="${esc(c.name)}" placeholder="Ex.: Nubank"></label><label>Limite total (R$)<input id="f2" inputmode="decimal" value="${c.limit}" placeholder="0,00"></label><label>A pagar este mês (R$)<input id="f6" inputmode="decimal" value="${txt}" placeholder="0,00"></label><label>Dia do vencimento (opcional)<input id="f3" type="number" min="1" max="31" value="${c.day||''}"></label><label>Bandeira<select id="f7">${op(BANDEIRAS.map(b=>[b,b]),c.brand||'Outra')}</select></label><label>4 últimos dígitos (opcional)<input id="f8" inputmode="numeric" maxlength="4" value="${esc(c.last4||'')}"></label>${id?`<button class="gh" style="width:100%;margin-bottom:10px" onclick="delCard('${id}')">🗑 Excluir cartão</button>`:'<label class="chk"><input type="checkbox" id="f5" checked> Ligar as dívidas não pagas que têm esse nome</label>'}`,()=>{
 const name=$('#f1').value.trim(),limit=num($('#f2').value),fat=$('#f6').value.trim(),v=num(fat);if(!name||!(limit>0))return toast('Preencha nome e limite');if(!(v>=0))return toast('Valor inválido');
-const d={name,limit,day:Math.max(0,Math.min(31,parseInt($('#f3').value)||0)),color:$('#f4').value,brand:$('#f7').value,last4:$('#f8').value.replace(/\D/g,'').slice(0,4)};let alvo=c;
+const d={name,limit,day:Math.max(0,Math.min(31,parseInt($('#f3').value)||0)),brand:$('#f7').value,last4:$('#f8').value.replace(/\D/g,'').slice(0,4)};let alvo=c;
 if(id)Object.assign(c,d);else{alvo={id:uid(),...d};S.cards.push(alvo);
 if($('#f5').checked){const n=nrm(name);S.items.filter(i=>i.kind==='divida'&&!i.paid&&!S.cards.some(x=>x.id===i.card)&&nrm(i.name).includes(n)).forEach(i=>{i.card=alvo.id;delete i.auto});S.fixos.filter(f=>f.kind==='divida'&&!f.card&&nrm(f.name).includes(n)).forEach(f=>f.card=alvo.id)}}
 if(fat!==txt.trim())setFatura(alvo,v);cardSel=alvo.id;cardFlt='';return true})}
@@ -135,5 +153,3 @@ ${sec('Conta',op('perfisForm()','👤','Perfis','Trocar, criar ou renomear')+op(
 ${sec('Meus arquivos',op('cl();pdfForm()','📄','Relatório em PDF','Resumo do mês')+op("cl();csvGastos('gasto')",'📊','Planilha de gastos','Arquivo CSV')+op('cl();expo()','⬇️','Fazer backup','Baixa um arquivo .json')+op("document.getElementById('imf2').click()",'⬆️','Restaurar backup','Escolher arquivo'))}
 ${sec('Cuidado',op('zerarForm()','🗑','Zerar dados','Apaga tudo deste perfil','perigo'))}</div><input type="file" id="imf2" accept=".json" hidden onchange="cl();impo(this)"><small class="ver">Meu Financeiro · versão ${VERSAO}</small></div>`;$('#sh').classList.add('open');cb=null}
 function temaOb(el,k){S.theme=k;render();el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))}
-let sx=null;document.addEventListener('pointerdown',e=>{sx=e.target.closest&&e.target.closest('.pilha .plast')?e.clientX:null});
-document.addEventListener('pointerup',e=>{if(sx===null)return;const d=e.clientX-sx;sx=null;if(Math.abs(d)<50)return;const L=S.cards.filter(c=>!cardFlt||(c.brand||'Outra')===cardFlt);if(L.length<2)return;const k=L.findIndex(c=>c.id===cardSel);verCartao(L[(k+(d<0?1:L.length-1))%L.length].id)});

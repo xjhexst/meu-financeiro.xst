@@ -111,3 +111,7 @@ Configurações → **Sincronização na nuvem**. Passo a passo completo no arqu
 ## Versão 24
 - Temas renovados (saldo com mini-gráfico e botão de ocultar valores, ações rápidas, atividade recente, rosca de categorias, menu flutuante no celular).
 - PDF sem os campos de assinatura dos responsáveis.
+
+## Versão 25
+- Lista de desejos: botões **Conquistar** (juntar dinheiro) e **Já comprei**.
+- Cartões em carteira de bolso: abre, levanta e vira o cartão, revela ou oculta valores; degradê conforme o tema.

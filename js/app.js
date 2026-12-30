@@ -109,7 +109,7 @@ if(id)Object.assign(g,d);else S.goals.push({id:uid(),...d});return true})}
 function delGoal(id){const g=S.goals.find(x=>x.id==id);sheet('Excluir meta?',`<p style="margin:0 0 12px">“${esc(g.name)}” e os valores guardados nela serão removidos.</p>`,()=>{S.goals=S.goals.filter(x=>x.id!=id);S.aportes=S.aportes.filter(a=>a.to!=id);return true},'Excluir')}
 function aporteForm(to){const g=to=='reserva'?null:S.goals.find(x=>x.id==to),fal=g?Math.max(0,g.target-gSaved(g)):0;
 const q=[25,50,100].map(v=>`<button type="button" class="qk" onclick="$('#f1').value='${v}'">+${v}</button>`).join('')+(fal>0?`<button type="button" class="qk" onclick="$('#f1').value='${fal.toFixed(2).replace('.',',')}'">Falta ${brl(fal)}</button>`:'');
-sheet(to=='reserva'?'Depositar na reserva':'Guardar para “'+esc(g.name)+'”',`<label>Valor (R$)<input id="f1" inputmode="decimal" placeholder="0,00"></label><div class="qks">${q}</div><label>Data<input id="f2" type="date" value="${defDue()}"></label>`,()=>{
+sheet(to=='reserva'?'Depositar na reserva':'Conquistar “'+esc(g.name)+'”',`<label>Valor (R$)<input id="f1" inputmode="decimal" placeholder="0,00"></label><div class="qks">${q}</div><label>Data<input id="f2" type="date" value="${defDue()}"></label>`,()=>{
 const v=num($('#f1').value);if(!(v>0))return toast('Informe o valor');if(v>Math.max(0,calc().disp))toast('Atenção: passa do que está disponível');
 S.aportes.push({id:uid(),to,value:v,date:$('#f2').value||td()});if(g&&gSaved(g)>=g.target){toast('🎉 Meta conquistada: '+g.name+'!');snd(980,.25)}return true})}
 function delA(id){S.aportes=S.aportes.filter(a=>a.id!=id);snd(300);save()}
@@ -158,13 +158,13 @@ return `${cardsHtml()}
 function setGF(f){gflt=f;snd(480,.06);render()}
 const mDiff=dl=>{const[y,m]=dl.split('-').map(Number),n=new Date();return(y-n.getFullYear())*12+(m-1-n.getMonth())};
 function pMetas(){const o={Alta:0,'Média':1,Baixa:2},pc={Alta:'pa','Média':'pm',Baixa:'pb'},c=calc();
-const all=S.goals.map(g=>{const s=gSaved(g);return{g,s,fal:Math.max(0,g.target-s),done:s>=g.target}});
-const tt=all.reduce((a,x)=>a+x.g.target,0),ts=all.reduce((a,x)=>a+Math.min(x.s,x.g.target),0),nd=all.filter(x=>x.done).length;
+const all=S.goals.map(g=>{const s=gSaved(g);return{g,s,fal:Math.max(0,g.target-s),done:!!g.bought||s>=g.target}});
+const tt=all.reduce((a,x)=>a+x.g.target,0),ts=all.reduce((a,x)=>a+(x.g.bought?x.g.target:Math.min(x.s,x.g.target)),0),nd=all.filter(x=>x.done).length;
 const it=all.filter(x=>gflt=='todas'||(gflt=='feitas'?x.done:!x.done)).sort((a,b)=>o[a.g.prio]-o[b.g.prio]||a.fal-b.fal);
 const card=({g,s,fal,done})=>{const p=Math.min(100,s/g.target*100);let dl='';
 if(g.dl&&!done){const n=mDiff(g.dl),[y,m]=g.dl.split('-');if(n<0)dl=`<span class="neg">⏰ O prazo de ${m}/${y} já passou</span>`;else{const per=fal/(n+1);dl=`<span class="${per>Math.max(0,c.disp)?'neg':'pos'}">📅 Guarde ${brl(per)}/mês até ${m}/${y}</span>`}}
 const im=g.img&&g.img.startsWith('data:image/')?`<img src="${g.img}" alt="" style="${cropStyle(g.cr)}">`:'<span class="wph">🎁</span>';
-return `<div class="wc"><div class="wi">${im}<span class="chip ${pc[g.prio]} wp">${g.prio.toUpperCase()}</span>${done?'<span class="wd">🎉 Conquistada</span>':''}</div><div class="wb"><div class="wn"><b>${esc(g.name)}</b><span class="wpct">${p.toFixed(0)}%</span></div>${bar(p,done?'var(--ok)':'')}<div class="wm"><span class="pos">Guardado ${brl(s)}</span><span>Meta ${brl(g.target)}</span></div><div class="wf">${done?'<span class="pos">Você já tem o valor total!</span>':`Faltam <b class="lil">${brl(fal)}</b>`}${dl?'<br>'+dl:''}</div><div class="wa"><button class="pr" onclick="aporteForm('${g.id}')">＋ Guardar</button><button class="gh" onclick="goalForm('${g.id}')" aria-label="Editar">✎</button><button class="gh" onclick="delGoal('${g.id}')" aria-label="Excluir">🗑</button></div></div></div>`};
+return `<div class="wc"><div class="wi">${im}<span class="chip ${pc[g.prio]} wp">${g.prio.toUpperCase()}</span>${done?`<span class="wd">${g.bought?'🛍️ Comprado':'🎉 Conquistada'}</span>`:''}</div><div class="wb"><div class="wn"><b>${esc(g.name)}</b><span class="wpct">${g.bought?100:p.toFixed(0)}%</span></div>${bar(g.bought?100:p,done?'var(--ok)':'')}<div class="wm"><span class="pos">Guardado ${brl(s)}</span><span>Meta ${brl(g.target)}</span></div><div class="wf">${g.bought?`<span class="pos">Comprado em ${fd(g.bought)}</span>`:done?'<span class="pos">Você já tem o valor total!</span>':`Faltam <b class="lil">${brl(fal)}</b>`}${dl?'<br>'+dl:''}</div><div class="wa">${g.bought?`<button class="gh wg" onclick="comprei('${g.id}')">↩ Desfazer compra</button>`:`${done?'':`<button class="pr" onclick="aporteForm('${g.id}')">✨ Conquistar</button>`}<button class="${done?'pr':'gh'} wg" onclick="comprei('${g.id}')">✓ Já comprei</button>`}<button class="gh" onclick="goalForm('${g.id}')" aria-label="Editar">✎</button><button class="gh" onclick="delGoal('${g.id}')" aria-label="Excluir">🗑</button></div></div></div>`};
 return `${S.goals.length?`<div class="card hero"><small>Lista de desejos</small><div class="big ${tt-ts>0?'lil':'pos'}">${brl(tt-ts)}</div><small>faltam para realizar tudo · ${nd} de ${S.goals.length} conquistada${S.goals.length>1?'s':''}</small>${bar(tt?ts/tt*100:0)}<small>Guardado ${brl(ts)} de ${brl(tt)}</small></div>
 <div class="fl">${[['todas','Todas'],['andamento','Em andamento'],['feitas','Conquistadas']].map(([k,l])=>`<button class="${gflt==k?'on':''}" onclick="setGF('${k}')">${l}</button>`).join('')}</div>`:''}
 ${it.map(card).join('')||empty(S.goals.length?'Nada por aqui neste filtro.':'Nenhuma meta ainda.<br>Toque no ＋ e cadastre o que deseja, com foto.')}<button class="fab" onclick="goalForm()" aria-label="Nova meta">＋</button>`}
@@ -218,7 +218,7 @@ if(sk.length){need(40);D.text(L,y,'Contas desconsideradas neste mês (não entra
 if(op.extra){need(70);D.text(L,y,'Reserva e metas',12,'#222225',true);y-=17;
 const rs=sum(S.aportes.filter(a=>a.to=='reserva')),rp=S.rt?Math.min(100,rs/S.rt*100):0;
 D.text(L+6,y,'Reserva de emergência: '+brl(rs)+(S.rt?' de '+brl(S.rt)+' ('+rp.toFixed(0)+'%)':''),9.5);y-=15;
-S.goals.forEach(g=>{need(16);const s=gSaved(g),p=Math.min(100,s/g.target*100);D.text(L+6,y,fit(`${g.name} (prioridade ${g.prio.toLowerCase()})`,300,9),9);D.text(R-6,y,`${brl(s)} de ${brl(g.target)} • ${p.toFixed(0)}%`,9,p>=100?GR:'#444444',false,'r');y-=14});y-=10}
+S.goals.forEach(g=>{need(16);const s=gSaved(g),p=Math.min(100,s/g.target*100);D.text(L+6,y,fit(`${g.name} (prioridade ${g.prio.toLowerCase()})`,300,9),9);D.text(R-6,y,g.bought?`Comprado • ${brl(g.target)}`:`${brl(s)} de ${brl(g.target)} • ${p.toFixed(0)}%`,9,g.bought||p>=100?GR:'#444444',false,'r');y-=14});y-=10}
 if(op.note){need(50);D.text(L,y,'Observação',11,'#222225',true);y-=15;wrapT(op.note,R-L-12,9.5).forEach(l=>{need(14);D.text(L+6,y,l,9.5,'#333333');y-=13});y-=10}
 return D.out()}
 const pd2=n=>String(n).padStart(2,'0');
@@ -328,3 +328,4 @@ async function impo(i){const f=i.files[0];i.value='';if(!f)return;try{const x=JS
 let rzt;window.addEventListener('resize',()=>{clearTimeout(rzt);rzt=setTimeout(()=>{const p=isPC();if(tab==='painel'||p!==wasPC)render();wasPC=p},250)});
 if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 render();
+function comprei(id){const g=S.goals.find(x=>x.id==id);if(g.bought){delete g.bought;snd(300);return save()}g.bought=td();save();toast('🎉 Você conquistou: '+g.name+'!');snd(980)}

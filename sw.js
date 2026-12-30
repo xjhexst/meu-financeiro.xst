@@ -1,4 +1,4 @@
-const CACHE="jhennifer-financeiro-v24";
+const CACHE="jhennifer-financeiro-v25";
 const ASSETS=["./","./index.html","./css/style.css","./js/config.js","./js/perfis.js","./js/extras.js","./js/app.js","./js/sync.js","./js/fx.js","./js/ui.js","./manifest.json","./assets/icon.svg"];
 // install: baixa tudo direto do servidor (ignora o cache do navegador)
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>Promise.all(ASSETS.map(u=>fetch(new Request(u,{cache:"reload"})).then(r=>r.ok?c.put(u,r):null)))).then(()=>self.skipWaiting())));
